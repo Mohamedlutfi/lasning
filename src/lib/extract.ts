@@ -5,6 +5,8 @@
 import { findContainers, isSwedishPlate, normalize, resolvePlate } from './plates'
 
 /** Rubriker som tyder på att kolumnen innehåller regnummer. */
+/** Rubrik för trailer-kolumnen (webbtools: "Trailerno"). */
+const TRAILER_HEADER = /trailer/i
 const PLATE_HEADER = /(reg\.?\s?-?nr|regnummer|registrering|reg\.?\s?nummer|plate|license|fordon|bil|trailer|nummer)/i
 
 /** Fritext (OCR): containrar först, sedan enstaka ord och sammanslagna grannord ("ABC 123"). Unika, i läsordning. */
@@ -108,6 +110,26 @@ export interface SheetExtract {
  * eller en kolumn där de flesta celler är nummer) används den i första hand, annars söks alla celler.
  */
 export function extractFromTables(tables: unknown[][][]): SheetExtract {
+  // Finns en kolumn med rubrik "Trailer…" (t.ex. Trailerno i webbtools) läses BARA den. Andra kolumner (bil, id, tider) ignoreras.
+  const trailerOnly: string[] = []
+  let trailerHeader: string | undefined
+  for (const rows of tables) {
+    const hr = rows.slice(0, 5).findIndex((r) => r.some((c) => typeof c === 'string' && TRAILER_HEADER.test(c)))
+    if (hr < 0) continue
+    rows[hr].forEach((h, col) => {
+      if (typeof h !== 'string' || !TRAILER_HEADER.test(h)) return
+      for (const row of rows.slice(hr + 1)) {
+        const v = row[col]
+        if (v === undefined || v === null) continue
+        const r = plateFromCell(String(v))
+        if (r) trailerOnly.push(r.value)
+        else trailerOnly.push(...extractPlates(String(v)))
+      }
+      trailerHeader ??= h
+    })
+  }
+  if (trailerOnly.length) return { plates: [...new Set(trailerOnly)], mode: 'column', column: trailerHeader }
+
   const fromColumns: string[] = []
   let usedColumn: string | undefined
 

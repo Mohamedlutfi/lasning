@@ -94,6 +94,28 @@ describe('extractFromTables: sifferkoder', () => {
   })
 })
 
+describe('extractFromTables: bara trailer-kolumnen', () => {
+  it('läser bara Trailerno när bil-kolumnen också innehåller nummer', () => {
+    const rows = [
+      ['Id', 'Bilnr', 'Trailerno', 'Tid'],
+      [1, 'ABC123', 'TCP769', '2026-12-03 00:56:02'],
+      [2, 'DEF456', 'FL4199', '2026-12-03 01:10:11'],
+      [3, 'GHI789', 'ZBP52B', '2026-12-03 02:20:33'],
+    ]
+    const r = extractFromTables([rows])
+    expect(r.column).toBe('Trailerno')
+    expect(r.plates).toEqual(['TCP769', 'FL4199', 'ZBP52B'])
+  })
+  it('rubrik "Trailer" på andra raden och flera blad', () => {
+    const a = [['Rapport'], ['Trailer', 'Bil'], ['TCP769', 'ABC123']]
+    const b = [['Trailer nr'], ['XYB91M']]
+    expect(extractFromTables([a, b]).plates).toEqual(['TCP769', 'XYB91M'])
+  })
+  it('utan trailer-rubrik gäller de vanliga reglerna', () => {
+    expect(extractFromTables([[['Regnr'], ['TCP769']]]).plates).toEqual(['TCP769'])
+  })
+})
+
 describe('extractFromTables (kalkylblad)', () => {
   it('använder kolumnen med rätt rubrik i första hand', () => {
     const rows = [

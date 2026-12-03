@@ -11,7 +11,7 @@ import { useOnline } from '../lib/useOnline'
 import { useLayout } from '../lib/settings'
 import { ScanTracker } from '../lib/tracker'
 import { useAutoScan, type ReadMeta } from '../lib/useAutoScan'
-import { AI_AUTO_ADD_SCORE, AI_MESSAGES, CLOUD_TEXT_MESSAGES, type AiUnavailable } from '../lib/aiOcr'
+import { AI_AUTO_ADD_SCORE, AI_MESSAGES, CLOUD_TEXT_MESSAGES, AiUnavailable, aiReadPlate } from '../lib/aiOcr'
 import { useCamera } from '../lib/useCamera'
 import type { ResolvedPlate } from '../lib/plates'
 import { CameraIcon, KeyboardIcon, MicIcon, PauseIcon, PlayIcon, TorchIcon } from './Icons'
@@ -220,15 +220,39 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
     setBusy(true)
     try {
       const bmp = await decodeImage(file)
+      // 1) AI läser hela bilden och ger EN skylt (den som är tydligast). Bäst på bilar och trailers.
+      if (ai && category !== 'container') {
+        try {
+          const small = document.createElement('canvas')
+          const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height))
+          small.width = Math.round(bmp.width * k)
+          small.height = Math.round(bmp.height * k)
+          small.getContext('2d')!.drawImage(bmp, 0, 0, small.width, small.height)
+          const blob = await new Promise<Blob | null>((r) => small.toBlob(r, 'image/jpeg', 0.85))
+          const r = blob ? await aiReadPlate(blob) : null
+          if (r?.plate) {
+            bmp.close()
+            setEntryModal({ mode: 'photo', initialValue: r.plate, candidates: [r.plate] })
+            return
+          }
+        } catch (e) {
+          if (e instanceof AiUnavailable) onUnavailable(e.reason, 'plate')
+          // annars: tillfälligt fel, lokal läsning tar över
+        }
+      }
+      // 2) Lokal läsning. Hela bilden innehåller mycket annan text, så bara de 3 mest troliga förslagen visas.
       const canvas = prepareFull(bmp, bmp.width, bmp.height, document.createElement('canvas'))
       bmp.close()
       const res = await recognizeSparse(canvas)
-      const cands = candidatesFromText(res.text).map((c) => c.value)
+      const all = candidatesFromText(res.text)
+      const wantContainer = category === 'container'
+      const ranked = [...all].sort((a, b) => Number(b.kind === 'container') * (wantContainer ? 1 : -1) - Number(a.kind === 'container') * (wantContainer ? 1 : -1))
+      const cands = ranked.slice(0, 3).map((c) => c.value)
       setEntryModal({
         mode: 'photo',
         initialValue: cands[0] ?? '',
         candidates: cands,
-        notice: cands.length ? undefined : 'Hittade inget nummer i bilden. Skriv in det själv eller försök igen.',
+        notice: cands.length ? (all.length > 3 ? `Hittade ${all.length} möjliga nummer. Visar de 3 troligaste.` : undefined) : 'Hittade inget nummer i bilden. Skriv in det själv eller försök igen.',
       })
     } catch (e) {
       console.error(e)
