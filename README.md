@@ -75,7 +75,7 @@ Varje låsning har tre flikar: **Skanna**, **Papper** och **Jämför** (flikrade
 
 ## SNABB, delning och avslut
 
-- **Snabb:** fasta fordon (Epoq 1–6, Tip-trailer) markeras PÅ PLATS / EJ HÄR. Listan ligger i `src/config/fixedVehicles.ts`.
+- **Fasta fordon:** Epoq 1–6 och Tip-trailer är knappar i Skanna (ett tryck lägger dem i listan, ett till tar bort dem). Listan ligger i `src/config/fixedVehicles.ts`.
   De jämförs inte med papperslistan.
 - **Skicka till vakten:** `src/lib/summary.ts` bygger texten och utskriftsdata. Skickas via `navigator.share`, annars urklipp, annars ett fält att markera i.
 - **Avsluta låsning:** låser alla ändringar (datalagret kastar `SessionClosedError`) och kan öppnas igen.

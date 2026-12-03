@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { store } from '../data/store'
+import { FIXED_VEHICLES } from '../config/fixedVehicles'
 import { useEntries } from '../data/hooks'
 import type { Entry } from '../data/types'
 import { CATEGORY_BY_ID, DEFAULT_CATEGORY, pickCategory, type Category } from '../lib/categories'
@@ -17,6 +18,7 @@ import { CameraIcon, KeyboardIcon, MicIcon, PauseIcon, PlayIcon, TorchIcon } fro
 import { CategoryBar } from './CategoryBar'
 import { EntryActions } from './EntryActions'
 import { EntrySheet, type EntryMode } from './EntrySheet'
+import { FixedChips } from './FixedChips'
 import { ListSheet } from './ListSheet'
 import { StatusBar } from './StatusBar'
 import { useSessionCtx } from './SessionContext'
@@ -75,11 +77,11 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
   const categoryRef = useRef(category)
   categoryRef.current = category
 
-  const { openShare } = useSessionCtx()
+  const { openShare, quick } = useSessionCtx()
   const online = useOnline()
   const [layout, setLayout] = useLayout()
   const cam = useCamera(videoRef)
-  const count = entries?.length ?? 0
+  const count = (entries?.length ?? 0) + quick.filter((q) => q.state === 'here').length
 
   // --- Grundläggande uppsättning ---------------------------------------------------
   useEffect(() => {
@@ -418,6 +420,7 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
         </div>
 
         <CategoryBar value={category} onChange={setCategory} />
+        <FixedChips sessionId={sessionId} />
 
         <div className="flex gap-2">
           <button
@@ -457,6 +460,8 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
       <ListSheet
         title={sessionName}
         entries={entries ?? []}
+        fixed={FIXED_VEHICLES.filter((v) => quick.some((q) => q.key === v.id && q.state === 'here'))}
+        onFixedRemove={(id) => void store.setQuick(sessionId, id, null)}
         open={sheetOpen}
         dragY={dragY}
         onClose={() => setSheetOpen(false)}

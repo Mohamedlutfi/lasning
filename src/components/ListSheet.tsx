@@ -2,11 +2,15 @@ import { useState } from 'react'
 import { CATEGORIES, CATEGORY_BY_ID } from '../lib/categories'
 import { clock } from '../lib/format'
 import type { Entry } from '../data/types'
+import type { FixedVehicle } from '../config/fixedVehicles'
 import { CheckIcon, CopyIcon } from './Icons'
 
 interface Props {
   title: string
   entries: Entry[]
+  /** Fasta fordon som är på plats (visas överst i listan). */
+  fixed: FixedVehicle[]
+  onFixedRemove: (id: string) => void
   /** translateY i px medan användaren drar; null = ingen drag. */
   open: boolean
   dragY: number | null
@@ -15,13 +19,13 @@ interface Props {
   dragHandlers: React.HTMLAttributes<HTMLElement>
 }
 
-export function ListSheet({ title, entries, open, dragY, onClose, onPick, dragHandlers }: Props) {
+export function ListSheet({ title, entries, fixed, onFixedRemove, open, dragY, onClose, onPick, dragHandlers }: Props) {
   const [copied, setCopied] = useState(false)
   const ordered = [...entries].reverse() // nyast först
   const counts = CATEGORIES.map((c) => ({ c, n: entries.filter((e) => e.category === c.id).length }))
 
   const copy = async () => {
-    const text = entries.map((e) => `${e.plate}\t${CATEGORY_BY_ID[e.category].label}`).join('\n')
+    const text = [...fixed.map((v) => `${v.label}\tFast`), ...entries.map((e) => `${e.plate}\t${CATEGORY_BY_ID[e.category].label}`)].join('\n')
     try {
       await navigator.clipboard.writeText(text)
       setCopied(true)
@@ -51,7 +55,7 @@ export function ListSheet({ title, entries, open, dragY, onClose, onPick, dragHa
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
               <h2 className="truncate text-[22px] leading-tight font-extrabold">{title}</h2>
-              <p className="text-[14px] text-dim">{entries.length} nummer</p>
+              <p className="text-[14px] text-dim">{entries.length + fixed.length} nummer</p>
             </div>
             <button onClick={copy} aria-label="Kopiera listan" className="btn-ghost tap flex h-[var(--h-btn)] w-[var(--h-btn)] items-center justify-center">
               {copied ? <CheckIcon size={24} /> : <CopyIcon size={22} />}
@@ -73,7 +77,16 @@ export function ListSheet({ title, entries, open, dragY, onClose, onPick, dragHa
         </div>
 
         <ul className="min-h-0 flex-1 overflow-y-auto border-t border-line pb-[env(safe-area-inset-bottom)]">
-          {ordered.length === 0 && <li className="p-10 text-center text-[16px] text-dim">Inga nummer ännu.</li>}
+          {ordered.length === 0 && fixed.length === 0 && <li className="p-10 text-center text-[16px] text-dim">Inga nummer ännu.</li>}
+          {fixed.map((v) => (
+            <li key={v.id} className="border-b border-line/60">
+              <button onClick={() => onFixedRemove(v.id)} aria-label={`Ta bort ${v.label} ur listan`} className="tap flex h-[var(--h-row)] w-full items-center gap-3 px-4 text-left">
+                <span className="h-8 w-1 shrink-0 rounded-sm bg-ok" />
+                <span className="min-w-0 flex-1 truncate font-mono text-[length:calc(var(--fs-plate)-4px)] leading-none font-bold">{v.label}</span>
+                <span className="text-[15px] leading-none font-bold text-ok">Fast</span>
+              </button>
+            </li>
+          ))}
           {ordered.map((e) => {
             const cat = CATEGORY_BY_ID[e.category]
             return (

@@ -6,7 +6,7 @@ import { unlockAudio } from './lib/feedback'
 type Route = { name: 'home' } | { name: 'receive'; data: string } | { name: 'session'; id: string; tab: SessionTab }
 
 function parse(): Route {
-  const m = location.hash.match(/^#\/l\/([\w-]+)\/(skanna|papper|jamfor|snabb)/)
+  const m = location.hash.match(/^#\/l\/([\w-]+)\/(skanna|papper|jamfor)/)
   if (m) return { name: 'session', id: m[1], tab: m[2] as SessionTab }
   const recv = location.hash.match(/^#\/i\/([\w-]+)/)
   if (recv) return { name: 'receive', data: recv[1] }

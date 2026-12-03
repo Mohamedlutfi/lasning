@@ -1,15 +1,13 @@
 import { useEffect } from 'react'
-import { FIXED_VEHICLES } from '../config/fixedVehicles'
 import { clock } from '../lib/format'
-import { CompareIcon, LockIcon, PaperIcon, ScanIcon, BoltIcon } from './Icons'
+import { CompareIcon, LockIcon, PaperIcon, ScanIcon } from './Icons'
 import { CompareTab } from './CompareTab'
 import { PaperTab } from './PaperTab'
-import { QuickTab } from './QuickTab'
 import { Scanner } from './Scanner'
 import { SessionProvider, useSessionCtx } from './SessionContext'
 import { TabBar, type TabDef } from './TabBar'
 
-export type SessionTab = 'skanna' | 'papper' | 'jamfor' | 'snabb'
+export type SessionTab = 'skanna' | 'papper' | 'jamfor'
 
 interface Props {
   sessionId: string
@@ -28,21 +26,19 @@ export function Session(props: Props) {
 }
 
 function SessionInner({ sessionId, tab, onTab, onExit }: Props) {
-  const { session, readOnly, cmp, quick, reopenSession } = useSessionCtx()
+  const { session, readOnly, cmp, reopenSession } = useSessionCtx()
 
   // Låsningen finns inte (borttagen): tillbaka till startsidan.
   useEffect(() => {
     if (session === null) onExit()
   }, [session, onExit])
 
-  const unmarked = FIXED_VEHICLES.length - FIXED_VEHICLES.filter((v) => quick.some((q) => q.key === v.id)).length
   const all: Record<SessionTab, TabDef<SessionTab>> = {
     skanna: { id: 'skanna', label: 'Skanna', icon: <ScanIcon size={24} /> },
     papper: { id: 'papper', label: 'Papper', icon: <PaperIcon size={24} />, badge: cmp.paper.length },
     jamfor: { id: 'jamfor', label: 'Jämför', icon: <CompareIcon size={24} />, badge: cmp.hasPaper ? cmp.remaining : 0, badgeTone: 'alert' },
-    snabb: { id: 'snabb', label: 'Snabb', icon: <BoltIcon size={24} />, badge: unmarked, badgeTone: 'alert' },
   }
-  const tabs = ['skanna', 'papper', 'jamfor', 'snabb'].map((id) => all[id as SessionTab])
+  const tabs = ['skanna', 'papper', 'jamfor'].map((id) => all[id as SessionTab])
 
   return (
     <div className="flex h-full flex-col bg-ink">
@@ -74,7 +70,6 @@ function SessionInner({ sessionId, tab, onTab, onExit }: Props) {
             ))}
           {tab === 'papper' && <PaperTab sessionId={sessionId} onExit={onExit} />}
           {tab === 'jamfor' && <CompareTab sessionId={sessionId} cmp={cmp} onExit={onExit} onTab={onTab} />}
-          {tab === 'snabb' && <QuickTab onExit={onExit} />}
         </div>
       </div>
       <TabBar tabs={tabs} value={tab} onChange={onTab} />
