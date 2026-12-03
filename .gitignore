@@ -1,0 +1,7 @@
+node_modules
+dist
+public/tesseract
+*.local
+testdata/
+.claude/
+tsconfig.tsbuildinfo
