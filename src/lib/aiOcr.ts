@@ -42,7 +42,7 @@ export async function cloudReadText(image: Blob): Promise<string> {
 }
 
 export const AI_MESSAGES: Record<AiUnavailable['reason'], string> = {
-  'not-configured': 'AI är inte inställd (saknar API-nyckel). Kör lokal OCR.',
+  'not-configured': 'Lokal läsning (AI är inte kopplad).',
   auth: 'AI-nyckeln godkändes inte. Kör lokal OCR.',
   quota: 'AI-kvoten är slut. Kör lokal OCR.',
 }

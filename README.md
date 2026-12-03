@@ -105,3 +105,19 @@ Settings → Pages → Source: **GitHub Actions**. Då hamnar appen på `https:/
   och en avbockad rad förblir avbockad.
 - Detta är en kopia, inte live. Behöver vakten en uppdatering skickar du igen.
 - Logik och tester: `src/data/snapshot.ts`, `DexieStore.exportSession/importSnapshot`, `src/data/snapshot.test.ts`.
+
+## AI-läsning på den publicerade sidan (valfritt)
+
+GitHub Pages har ingen server, så nycklarna får inte ligga i appen. `worker/` är en liten Cloudflare Worker (gratis) som håller nycklarna och
+bara svarar sidan på `ALLOWED_ORIGIN`. Från mappen `worker/`:
+
+```bash
+npx wrangler login
+npx wrangler secret put PLATE_RECOGNIZER_TOKEN
+npx wrangler secret put OCR_SPACE_TOKEN      # valfri, för containrar
+npx wrangler deploy                           # skriver ut adressen https://lasning-ai.<konto>.workers.dev
+```
+
+Lägg adressen som variabel `VITE_API_BASE` under repots Settings → Secrets and variables → Actions → Variables, och kör om workflowet.
+Utan variabeln används lokal OCR.
+

@@ -1,0 +1,7 @@
+name = "lasning-ai"
+main = "index.ts"
+compatibility_date = "2026-01-01"
+
+[vars]
+# Sidan som får anropa proxyn. Ändra om ditt GitHub-användarnamn eller din domän är annan.
+ALLOWED_ORIGIN = "https://mohamedlutfi.github.io"

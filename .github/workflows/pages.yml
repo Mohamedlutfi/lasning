@@ -29,6 +29,8 @@ jobs:
         env:
           # Appen ligger på https://<användare>.github.io/<repo>/
           VITE_BASE: /${{ github.event.repository.name }}/
+          # Adressen till AI-proxyn (Settings → Variables → Actions → VITE_API_BASE). Tom = ingen AI, lokal OCR.
+          VITE_API_BASE: ${{ vars.VITE_API_BASE }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
