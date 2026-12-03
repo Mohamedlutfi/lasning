@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FIXED_VEHICLES } from '../config/fixedVehicles'
 import { store } from '../data/store'
-import type { QuickState } from '../data/types'
 import { feedbackTap } from '../lib/feedback'
 import { BackIcon, CheckIcon, CloseIcon, ShareIcon } from './Icons'
 import { useSessionCtx } from './SessionContext'
@@ -20,11 +19,12 @@ export function QuickTab({ onExit }: { onExit: () => void }) {
 
   useEffect(() => setConfirmClear(false), [quick.length])
 
-  const press = (key: string, state: QuickState) => {
+  /** Ett tryck per fordon: ej markerad → på plats → ej här → ej markerad. */
+  const cycle = (key: string) => {
     if (readOnly) return
     feedbackTap()
-    // Trycker man på den valda knappen igen avmarkeras den.
-    void store.setQuick(sessionId, key, stateOf.get(key) === state ? null : state)
+    const cur = stateOf.get(key)
+    void store.setQuick(sessionId, key, cur === undefined ? 'here' : cur === 'here' ? 'absent' : null)
   }
 
   return (
@@ -92,35 +92,22 @@ export function QuickTab({ onExit }: { onExit: () => void }) {
           {FIXED_VEHICLES.map((v) => {
             const st = stateOf.get(v.id)
             return (
-              <li key={v.id} className="surface p-3">
-                <div className="mb-2 flex items-center justify-between">
+              <li key={v.id}>
+                <button
+                  onClick={() => cycle(v.id)}
+                  disabled={readOnly}
+                  aria-label={`${v.label}: ${st === 'here' ? 'på plats' : st === 'absent' ? 'ej här' : 'ej markerad'}. Tryck för att ändra.`}
+                  className={`tap flex h-[var(--h-main)] w-full items-center justify-between gap-3 rounded-[var(--radius)] border-2 px-4 text-left disabled:opacity-60 ${
+                    st === 'here' ? 'border-ok bg-ok text-ink' : st === 'absent' ? 'border-alarm bg-alarm text-white' : 'border-line bg-panel text-white'
+                  }`}
+                >
                   <span className="text-[length:calc(var(--fs-btn)+5px)] leading-none font-extrabold">{v.label}</span>
-                  <span className="text-[13px] font-bold tracking-wide text-dim uppercase">{st ? 'klar' : 'ej markerad'}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    onClick={() => press(v.id, 'here')}
-                    disabled={readOnly}
-                    aria-pressed={st === 'here'}
-                    className={`tap flex h-[var(--h-cat)] items-center justify-center gap-2 rounded-[var(--radius)] border-2 text-[length:var(--fs-btn)] font-extrabold ${
-                      st === 'here' ? 'border-ok bg-ok text-ink' : 'border-ok/60 text-ok'
-                    } disabled:opacity-60`}
-                  >
-                    {st === 'here' && <CheckIcon size={22} />}
-                    PÅ PLATS
-                  </button>
-                  <button
-                    onClick={() => press(v.id, 'absent')}
-                    disabled={readOnly}
-                    aria-pressed={st === 'absent'}
-                    className={`tap flex h-[var(--h-cat)] items-center justify-center gap-2 rounded-[var(--radius)] border-2 text-[length:var(--fs-btn)] font-extrabold ${
-                      st === 'absent' ? 'border-alarm bg-alarm text-white' : 'border-alarm/60 text-alarm'
-                    } disabled:opacity-60`}
-                  >
-                    {st === 'absent' && <CloseIcon size={20} />}
-                    EJ HÄR
-                  </button>
-                </div>
+                  <span className="flex items-center gap-2 text-[length:var(--fs-btn)] font-extrabold">
+                    {st === 'here' && <CheckIcon size={24} />}
+                    {st === 'absent' && <CloseIcon size={22} />}
+                    {st === 'here' ? 'PÅ PLATS' : st === 'absent' ? 'EJ HÄR' : <span className="text-dim">Tryck</span>}
+                  </span>
+                </button>
               </li>
             )
           })}
