@@ -166,3 +166,12 @@ describe('findContainers (fri text)', () => {
     expect(r[1].corrected).toBe(true)
   })
 })
+
+describe('stående containernummer', () => {
+  it('hittar nummer där tecknen står under varandra, ett per rad', () => {
+    expect(findContainers('S\nE\nG\nU\n4\n0\n6\n5\n0\n9\n8').map((r) => r.value)).toEqual(['SEGU4065098'])
+  })
+  it('hittar nummer med ägarkod ovanför och siffror under, med brus emellan', () => {
+    expect(findContainers('SEGU\n406 509\n8 22G1').map((r) => r.value)[0]).toBe('SEGU4065098')
+  })
+})

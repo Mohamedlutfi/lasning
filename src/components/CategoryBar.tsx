@@ -25,7 +25,7 @@ export function CategoryBar({ value, onChange, disabled = [] }: Props) {
               feedbackTap()
               onChange(c.id)
             }}
-            style={selected ? { background: c.hex, color: '#0a1020' } : { color: c.hex }}
+            style={selected ? { background: c.hex, color: '#0f172a' } : { color: c.hexText }}
             className={`tap h-[var(--h-cat)] rounded-[10px] text-[length:var(--fs-btn)] font-bold ${selected ? '' : 'bg-transparent'} ${off ? 'opacity-30' : ''}`}
           >
             {c.label}

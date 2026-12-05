@@ -5,7 +5,7 @@ import { useEntries } from '../data/hooks'
 import type { Entry } from '../data/types'
 import { CATEGORY_BY_ID, DEFAULT_CATEGORY, pickCategory, type Category } from '../lib/categories'
 import { feedbackAdded, feedbackDuplicate, unlockAudio } from '../lib/feedback'
-import { candidatesFromText, initOcr, prepareFull, recognizeSparse } from '../lib/ocr'
+import { candidatesFromText, initOcr, prepareFull, recognizeSparse, rotateCanvas } from '../lib/ocr'
 import { decodeImage } from '../lib/rawPreview'
 import { useOnline } from '../lib/useOnline'
 import { useLayout } from '../lib/settings'
@@ -60,6 +60,7 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
   const [lastRead, setLastRead] = useState<(ResolvedPlate & { score?: number }) | null>(null)
   const [ai, setAi] = useState(true)
   const [cloudText, setCloudText] = useState(true)
+  const [vertical, setVertical] = useState(false)
   const [notice, setNotice] = useState('')
   const [aiInfo, setAiInfo] = useState('')
   const [lastCat, setLastCat] = useState<Category | undefined>()
@@ -77,7 +78,7 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
   const categoryRef = useRef(category)
   categoryRef.current = category
 
-  const { openShare, quick } = useSessionCtx()
+  const { openShare, openExport, quick } = useSessionCtx()
   const online = useOnline()
   const [layout, setLayout] = useLayout()
   const cam = useCamera(videoRef)
@@ -203,7 +204,7 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
   const scanMode = category === 'container' ? 'container' : 'plate'
   useEffect(() => setAiInfo(''), [scanMode])
   const scanning = cam.status === 'live' && ocr === 'ready' && !userPaused && !overlayOpen && visible
-  useAutoScan({ videoRef, containerRef, frameRef, active: scanning, mode: scanMode, ai, cloudText, onUnavailable, onAiInfo: setAiInfo, onRead })
+  useAutoScan({ videoRef, containerRef, frameRef, active: scanning, mode: scanMode, vertical: vertical && scanMode === 'container', ai, cloudText, onUnavailable, onAiInfo: setAiInfo, onRead })
 
   const failed = cam.status === 'error' || ocr === 'error'
   const mode = failed ? 'error' : userPaused || overlayOpen ? 'pause' : ocr === 'loading' || cam.status === 'starting' ? 'loading' : 'auto'
@@ -243,8 +244,18 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
       // 2) Lokal läsning. Hela bilden innehåller mycket annan text, så bara de 3 mest troliga förslagen visas.
       const canvas = prepareFull(bmp, bmp.width, bmp.height, document.createElement('canvas'))
       bmp.close()
-      const res = await recognizeSparse(canvas)
-      const all = candidatesFromText(res.text)
+      let all = candidatesFromText((await recognizeSparse(canvas)).text)
+      if (category === 'container' && !all.some((c) => c.kind === 'container')) {
+        // Stående containernummer: prova bilden vriden 90° åt båda håll.
+        for (const dir of [1, -1] as const) {
+          const rot = rotateCanvas(canvas, document.createElement('canvas'), dir)
+          const more = candidatesFromText((await recognizeSparse(rot)).text)
+          if (more.some((c) => c.kind === 'container')) {
+            all = more
+            break
+          }
+        }
+      }
       const wantContainer = category === 'container'
       const ranked = [...all].sort((a, b) => Number(b.kind === 'container') * (wantContainer ? 1 : -1) - Number(a.kind === 'container') * (wantContainer ? 1 : -1))
       const cands = ranked.slice(0, 3).map((c) => c.value)
@@ -318,13 +329,17 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
           {/* Ram att hålla skylten i */}
           <div className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 px-[5%]">
             <p className="mb-2 text-center text-[13px] font-semibold text-white/85 drop-shadow">
-              {userPaused ? 'Pausad' : scanMode === 'container' ? 'Håll containernumret i ramen' : 'Håll skylten i ramen'}
+              {userPaused ? 'Pausad' : scanMode === 'container' ? (vertical ? 'Håll det stående numret i ramen' : 'Håll containernumret i ramen') : 'Håll skylten i ramen'}
             </p>
             <div
               key={flash?.key ?? 0}
               ref={frameRef}
               className={`reticle relative ${flash ? (flash.kind === 'ok' ? 'reticle--ok' : 'reticle--dup') : ''}`}
-              style={{ aspectRatio: scanMode === 'container' ? '2.3 / 1' : '3.4 / 1' }}
+              style={
+                scanMode === 'container' && vertical
+                  ? { height: '52vh', maxHeight: '60%', aspectRatio: '0.36 / 1', margin: '0 auto' }
+                  : { aspectRatio: scanMode === 'container' ? '2.3 / 1' : '3.4 / 1' }
+              }
             >
               {cornerClasses.map((c) => (
                 <span key={c} className={`corner ${c}`} />
@@ -357,7 +372,7 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
             onClick={() => setLayout(layout === 'glove' ? 'normal' : 'glove')}
             aria-label={layout === 'glove' ? 'Byt till vanlig layout' : 'Byt till handskläge'}
             aria-pressed={layout === 'glove'}
-            className={`tap absolute bottom-3 left-3 z-10 flex h-14 items-center rounded-xl px-4 text-[15px] font-bold ${layout === 'glove' ? 'bg-accent text-white' : 'border border-line bg-panel/90 text-white'}`}
+            className={`tap absolute bottom-3 left-3 z-10 flex h-14 items-center rounded-xl px-4 text-[15px] font-bold ${layout === 'glove' ? 'bg-accent text-white' : 'border border-line bg-panel/95 text-fg shadow'}`}
           >
             {layout === 'glove' ? 'Handske ✓' : 'Handske'}
           </button>
@@ -367,8 +382,21 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
             </span>
           )}
 
+          {scanMode === 'container' && (
+            <button
+              onClick={() => setVertical((v) => !v)}
+              aria-pressed={vertical}
+              className={`tap absolute top-3 left-3 z-10 flex h-11 min-h-0 items-center gap-2 rounded-xl px-3 text-[14px] font-bold ${
+                vertical ? 'bg-accent text-white' : 'border border-line bg-panel/95 text-fg shadow'
+              }`}
+            >
+              <span aria-hidden className={`inline-block rounded-[3px] border-2 border-current ${vertical ? 'h-4 w-2.5' : 'h-2.5 w-4'}`} />
+              {vertical ? 'Stående' : 'Liggande'}
+            </button>
+          )}
+
           {notice && (
-            <div className="absolute inset-x-3 top-3 z-20 rounded-xl border border-line bg-panel/95 p-3 text-[15px] leading-snug font-semibold text-white">{notice}</div>
+            <div className="absolute inset-x-3 top-3 z-20 rounded-xl border border-line bg-panel/95 p-3 text-[15px] leading-snug font-semibold text-fg shadow-lg">{notice}</div>
           )}
 
           {cam.torchSupported && (
@@ -377,7 +405,7 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
               aria-label="Ficklampa"
               aria-pressed={cam.torchOn}
               className={`tap absolute right-3 bottom-3 z-10 flex h-14 w-14 items-center justify-center rounded-xl ${
-                cam.torchOn ? 'bg-accent text-white' : 'border border-line bg-panel/90 text-white'
+                cam.torchOn ? 'bg-accent text-white' : 'border border-line bg-panel/95 text-fg shadow'
               }`}
             >
               <TorchIcon />
@@ -418,7 +446,7 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
             {lastRead ? (
               <>
                 <div className={`font-mono leading-none font-extrabold whitespace-nowrap ${lastRead.value.length > 8 ? 'text-[24px]' : 'text-[length:var(--fs-plate)]'}`}>{lastRead.value}</div>
-                <div className="mt-1 flex items-center gap-2 text-[14px] leading-none font-bold" style={{ color: lastCatShown ? CATEGORY_BY_ID[lastCatShown].hex : undefined }}>
+                <div className="mt-1 flex items-center gap-2 text-[14px] leading-none font-bold" style={{ color: lastCatShown ? CATEGORY_BY_ID[lastCatShown].hexText : undefined }}>
                   {lastCatShown && CATEGORY_BY_ID[lastCatShown].label}
                   {lastRead.corrected && <span className="font-mono text-[11px] text-dim">rättat</span>}
                   {lastRead.score !== undefined && (
@@ -490,6 +518,7 @@ export function Scanner({ sessionId, onExit }: { sessionId: string; onExit: () =
         dragY={dragY}
         onClose={() => setSheetOpen(false)}
         onPick={setPicked}
+        onExport={openExport}
         dragHandlers={dragHandlers}
       />
 

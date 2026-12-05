@@ -87,7 +87,7 @@ export function ReceiveSheet({ linkData, onDone, onClose }: Props) {
                 rows={3}
                 placeholder="Klistra in länken här"
                 aria-label="Länk till låsning"
-                className="w-full resize-none rounded-[var(--radius)] border border-line bg-ink p-3 font-mono text-[14px] text-white placeholder:text-white/30"
+                className="w-full resize-none rounded-[var(--radius)] border border-line bg-ink p-3 font-mono text-[14px] text-fg placeholder:text-dim/60"
               />
               <button onClick={() => void fromLinkText(paste)} disabled={!paste.trim()} className="btn-ghost tap h-[var(--h-btn)] w-full text-[length:var(--fs-btn)] disabled:opacity-40">
                 Öppna länken
@@ -99,7 +99,7 @@ export function ReceiveSheet({ linkData, onDone, onClose }: Props) {
             <div className="surface space-y-1 p-3">
               <div className="text-[18px] font-bold">{snap.name}</div>
               <div className="text-[15px] text-dim">
-                <span className="font-mono font-bold text-white">{sum!.scanned}</span> skannade · <span className="font-mono font-bold text-white">{sum!.paper}</span> på papperet · <span className="font-mono font-bold text-white">{sum!.checked}</span> avbockade
+                <span className="font-mono font-bold text-fg">{sum!.scanned}</span> skannade · <span className="font-mono font-bold text-fg">{sum!.paper}</span> på papperet · <span className="font-mono font-bold text-fg">{sum!.checked}</span> avbockade
               </div>
               <div className="text-[13px] text-dim">Sparad {new Date(snap.savedAt).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' })}</div>
             </div>

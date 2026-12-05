@@ -13,13 +13,15 @@ export interface CategoryMeta {
   text: string // färgad text på svart
   border: string
   hex: string
+  /** Mörkare ton för text på ljus bakgrund. */
+  hexText: string
   selectable: boolean
 }
 
 export const CATEGORIES: CategoryMeta[] = [
-  { id: 'trailer', label: 'Trailer', short: 'Trailer', long: 'Trailer', bg: 'bg-trailer text-black', text: 'text-trailer', border: 'border-trailer', hex: '#F4B740', selectable: true },
-  { id: 'bil', label: 'Bil', short: 'Bil', long: 'Bil', bg: 'bg-bil text-black', text: 'text-bil', border: 'border-bil', hex: '#4CC9F0', selectable: true },
-  { id: 'container', label: 'Container', short: 'Cont.', long: 'Container', bg: 'bg-container text-black', text: 'text-container', border: 'border-container', hex: '#F08A4B', selectable: true },
+  { id: 'trailer', label: 'Trailer', short: 'Trailer', long: 'Trailer', bg: 'bg-trailer text-black', text: 'text-trailer-dk', border: 'border-trailer', hex: '#F4B740', hexText: '#8f5d00', selectable: true },
+  { id: 'bil', label: 'Bil', short: 'Bil', long: 'Bil', bg: 'bg-bil text-black', text: 'text-bil-dk', border: 'border-bil', hex: '#4CC9F0', hexText: '#0b6f93', selectable: true },
+  { id: 'container', label: 'Container', short: 'Cont.', long: 'Container', bg: 'bg-container text-black', text: 'text-container-dk', border: 'border-container', hex: '#F08A4B', hexText: '#b8480f', selectable: true },
 ]
 
 export const SELECTABLE_CATEGORIES = CATEGORIES.filter((c) => c.selectable)

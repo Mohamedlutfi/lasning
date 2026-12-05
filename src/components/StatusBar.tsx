@@ -14,7 +14,7 @@ const MODE = {
   auto: { text: 'text-ok', dot: 'bg-ok pulse-dot' },
   loading: { text: 'text-dim', dot: 'bg-dim pulse-dot' },
   error: { text: 'text-alarm', dot: 'bg-alarm' },
-  pause: { text: 'text-trailer', dot: 'bg-trailer' },
+  pause: { text: 'text-trailer-dk', dot: 'bg-trailer' },
 } as const
 
 export function StatusBar({ mode, engine, count, onBack, onShare, onOpenList }: Props) {
@@ -32,7 +32,7 @@ export function StatusBar({ mode, engine, count, onBack, onShare, onOpenList }: 
       </div>
 
       <button onClick={onOpenList} className="surface tap flex h-[var(--h-bar)] min-w-0 flex-1 items-center justify-center gap-2">
-        <span key={count} className="bump inline-block font-mono text-[22px] leading-none font-extrabold text-white">
+        <span key={count} className="bump inline-block font-mono text-[22px] leading-none font-extrabold text-fg">
           {count}
         </span>
         <span className="truncate text-dim">skannade</span>

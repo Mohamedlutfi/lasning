@@ -64,7 +64,7 @@ export function Home({ onOpen, linkData }: { onOpen: (id: string) => void; linkD
                 aria-checked={layout === l.id}
                 onClick={() => setLayout(l.id)}
                 className={`tap h-[var(--h-btn)] rounded-[10px] text-[length:var(--fs-btn)] font-bold ${
-                  layout === l.id ? 'bg-raised text-white ring-1 ring-accent' : 'text-dim'
+                  layout === l.id ? 'bg-panel text-fg shadow-sm ring-1 ring-accent' : 'text-dim'
                 }`}
               >
                 {l.label}

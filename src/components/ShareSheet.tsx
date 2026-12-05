@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { copyText, shareText } from '../lib/share'
-import { CheckIcon, CopyIcon, PrintIcon, ShareIcon } from './Icons'
+import { CheckIcon, CopyIcon, PrintIcon, ShareIcon, TableIcon } from './Icons'
 import { Modal } from './Modal'
 
 interface Props {
@@ -10,11 +10,13 @@ interface Props {
   onPrint: () => void
   /** Skickar hela låsningen (länk/fil) så att vakten kan öppna den i sin egen app. */
   onTransfer?: () => void
+  /** Öppnar Dela och exportera (PDF, Excel, SVG). */
+  onExport?: () => void
   onClose: () => void
 }
 
 /** Förhandsvisning av texten som skickas till vakten, med Skicka, Kopiera och Skriv ut. Texten går alltid att markera. */
-export function ShareSheet({ text, manualFallback = false, onPrint, onTransfer, onClose }: Props) {
+export function ShareSheet({ text, manualFallback = false, onPrint, onTransfer, onExport, onClose }: Props) {
   const [msg, setMsg] = useState(manualFallback ? 'Det gick inte att skicka eller kopiera automatiskt. Markera texten nedan och kopiera den.' : '')
   const canShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
 
@@ -37,7 +39,7 @@ export function ShareSheet({ text, manualFallback = false, onPrint, onTransfer, 
           onFocus={(e) => e.currentTarget.select()}
           aria-label="Sammanfattning att skicka"
           rows={Math.min(14, text.split('\n').length + 1)}
-          className="w-full resize-none rounded-[var(--radius)] border border-line bg-ink p-3 font-mono text-[14px] leading-snug text-white"
+          className="w-full resize-none rounded-[var(--radius)] border border-line bg-ink p-3 font-mono text-[14px] leading-snug text-fg"
         />
 
         {msg && <p role="status" className="rounded-[var(--radius)] border border-line bg-raised p-3 text-[15px] font-semibold">{msg}</p>}
@@ -63,6 +65,12 @@ export function ShareSheet({ text, manualFallback = false, onPrint, onTransfer, 
             {msg.startsWith('Kopierad') ? <CheckIcon size={22} /> : <CopyIcon size={22} />}
             Kopiera text
           </button>
+          {onExport && (
+            <button onClick={onExport} className="btn-ghost tap flex h-[var(--h-btn)] items-center justify-center gap-2 text-[length:var(--fs-btn)]">
+              <TableIcon size={22} />
+              Exportera som PDF, Excel eller SVG
+            </button>
+          )}
           {onTransfer && (
             <button onClick={onTransfer} className="btn-ghost tap flex h-[var(--h-btn)] items-center justify-center gap-2 text-[length:var(--fs-btn)]">
               <ShareIcon size={22} />

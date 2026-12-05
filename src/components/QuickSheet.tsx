@@ -55,7 +55,7 @@ export function QuickSheet({ sessionId, onClose }: { sessionId: string; onClose:
                   disabled={readOnly}
                   aria-label={`${v.label}: ${st === 'here' ? 'på plats' : st === 'absent' ? 'ej här' : 'ej markerad'}. Tryck för att ändra.`}
                   className={`tap flex h-[var(--h-main)] w-full items-center justify-between gap-3 rounded-[var(--radius)] border-2 px-4 text-left disabled:opacity-60 ${
-                    st === 'here' ? 'border-ok bg-ok text-ink' : st === 'absent' ? 'border-alarm bg-alarm text-white' : 'border-line bg-panel text-white'
+                    st === 'here' ? 'border-ok bg-ok text-white' : st === 'absent' ? 'border-alarm bg-alarm text-white' : 'border-line bg-panel text-fg'
                   }`}
                 >
                   <span className="text-[length:calc(var(--fs-btn)+5px)] leading-none font-extrabold">{v.label}</span>

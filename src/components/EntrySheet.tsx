@@ -127,7 +127,7 @@ export function EntrySheet({ mode, activeCategory, initialValue = '', candidates
             )}
             {heard && (
               <p className="font-mono text-base font-bold text-dim">
-                HÖRDE: <span className="text-white">“{heard}”</span>
+                HÖRDE: <span className="text-fg">“{heard}”</span>
               </p>
             )}
             {voiceMsg && <p className="text-xl font-bold text-alarm">{voiceMsg}</p>}
@@ -178,7 +178,7 @@ export function EntrySheet({ mode, activeCategory, initialValue = '', candidates
             enterKeyHint="done"
             placeholder="ABC123"
             aria-label="Registreringsnummer"
-            className="h-24 w-full rounded-[var(--radius)] border-2 border-accent/70 bg-ink px-3 text-center font-mono text-[46px] font-bold tracking-widest text-white uppercase placeholder:text-white/15 focus:border-accent focus:outline-none"
+            className="h-24 w-full rounded-[var(--radius)] border-2 border-accent/70 bg-ink px-3 text-center font-mono text-[46px] font-bold tracking-widest text-fg uppercase placeholder:text-dim/30 focus:border-accent focus:outline-none"
           />
           <div className="mt-1 min-h-7 text-xl font-bold">
             {error ? (
@@ -186,7 +186,7 @@ export function EntrySheet({ mode, activeCategory, initialValue = '', candidates
             ) : problem ? (
               <span className="text-alarm">{problem}</span>
             ) : resolved?.kind === 'container' ? (
-              <span className="text-container">Container – giltigt nummer ✓</span>
+              <span className="text-container-dk">Container – giltigt nummer ✓</span>
             ) : resolved?.corrected ? (
               <span className="text-accent">Rättat till {resolved.value}</span>
             ) : null}

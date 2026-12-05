@@ -6,6 +6,8 @@ import type { Entry, QuickMark, Session } from '../data/types'
 import { CATEGORY_BY_ID } from '../lib/categories'
 import { buildSections, buildSummaryText, type SummaryInput, type SummarySection } from '../lib/summary'
 import { shareText, type ShareOutcome } from '../lib/share'
+import { buildExportDoc, type ExportDoc } from '../lib/exporters'
+import { ExportSheet } from './ExportSheet'
 import { PrintView } from './PrintView'
 import { ShareSheet } from './ShareSheet'
 import { TransferSheet } from './TransferSheet'
@@ -19,6 +21,7 @@ interface Ctx {
   quick: QuickMark[]
   entries: Entry[]
   openTransfer: () => void
+  openExport: () => void
   summaryText: string
   sections: SummarySection[]
   /** Direkt delning (delningsblad → urklipp → visa text). Returnerar utfallet så att anroparen kan visa bekräftelse. */
@@ -47,6 +50,7 @@ export function SessionProvider({ sessionId, children }: { sessionId: string; ch
   const [transferOpen, setTransferOpen] = useState(false)
   const [shareOpen, setShareOpen] = useState(false)
   const [printOpen, setPrintOpen] = useState(false)
+  const [exportOpen, setExportOpen] = useState(false)
   const [manual, setManual] = useState(false)
 
   const input: SummaryInput = useMemo(
@@ -66,6 +70,18 @@ export function SessionProvider({ sessionId, children }: { sessionId: string; ch
   const summaryText = useMemo(() => buildSummaryText(input), [input])
   const sections = useMemo(() => buildSections(input), [input])
 
+  const exportDoc: ExportDoc = useMemo(
+    () =>
+      buildExportDoc({
+        name: session?.name ?? '',
+        date: new Date(session?.createdAt ?? Date.now()),
+        entries: entries.map((e) => ({ plate: e.plate, type: CATEGORY_BY_ID[e.category].label, createdAt: e.createdAt, color: CATEGORY_BY_ID[e.category].hex })),
+        fixed: FIXED_VEHICLES.filter((v) => quick.some((q) => q.key === v.id && q.state === 'here')).map((v) => v.label),
+        sections,
+      }),
+    [session?.name, session?.createdAt, entries, quick, sections],
+  )
+
   const value: Ctx = {
     sessionId,
     session,
@@ -74,6 +90,7 @@ export function SessionProvider({ sessionId, children }: { sessionId: string; ch
     quick,
     entries,
     openTransfer: () => setTransferOpen(true),
+    openExport: () => setExportOpen(true),
     summaryText,
     sections,
     sendToGuard: async () => {
@@ -97,7 +114,8 @@ export function SessionProvider({ sessionId, children }: { sessionId: string; ch
     <SessionCtx.Provider value={value}>
       {children}
       {transferOpen && <TransferSheet sessionId={sessionId} onClose={() => setTransferOpen(false)} />}
-      {shareOpen && <ShareSheet text={summaryText} manualFallback={manual} onTransfer={() => { setShareOpen(false); setTransferOpen(true) }} onPrint={() => { setShareOpen(false); setPrintOpen(true) }} onClose={() => setShareOpen(false)} />}
+      {exportOpen && <ExportSheet doc={exportDoc} onTransfer={() => { setExportOpen(false); setTransferOpen(true) }} onClose={() => setExportOpen(false)} />}
+      {shareOpen && <ShareSheet text={summaryText} manualFallback={manual} onExport={() => { setShareOpen(false); setExportOpen(true) }} onTransfer={() => { setShareOpen(false); setTransferOpen(true) }} onPrint={() => { setShareOpen(false); setPrintOpen(true) }} onClose={() => setShareOpen(false)} />}
       {printOpen && <PrintView input={input} sessionName={session?.name ?? ''} sections={sections} onClose={() => setPrintOpen(false)} />}
     </SessionCtx.Provider>
   )

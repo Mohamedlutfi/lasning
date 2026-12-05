@@ -11,7 +11,7 @@ export function Modal({
   align?: 'bottom' | 'top'
 }) {
   return (
-    <div className={`fixed inset-0 z-50 flex ${align === 'bottom' ? 'items-end' : 'items-start'} bg-black/65`} onClick={onClose}>
+    <div className={`fixed inset-0 z-50 flex ${align === 'bottom' ? 'items-end' : 'items-start'} bg-slate-900/45`} onClick={onClose}>
       <div
         className={`sheet-up surface max-h-full w-full overflow-y-auto pb-[max(1rem,env(safe-area-inset-bottom))] ${
           align === 'bottom' ? 'rounded-b-none border-b-0' : 'rounded-t-none border-t-0'

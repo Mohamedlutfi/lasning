@@ -8,6 +8,8 @@ import {
   prepareLine,
   recognizeBlock,
   recognizeLine,
+  recognizeSparse,
+  rotateCanvas,
   signature,
   signatureDiff,
 } from './ocr'
@@ -39,6 +41,8 @@ interface Opts {
   mode: ScanMode
   /** Plate Recognizer används (bara i plate-läget). */
   ai: boolean
+  /** Stående containernummer (tecknen under varandra eller vridna 90°). Bara i container-läget. */
+  vertical?: boolean
   /** OCR.space används (bara i container-läget). */
   cloudText: boolean
   onUnavailable: (reason: AiUnavailable['reason'], which: 'plate' | 'text') => void
@@ -52,7 +56,7 @@ interface Opts {
  * Moln-tjänsterna anropas bara när bilden i ramen ändrats (eller efter en paus) så att gratiskvoterna räcker.
  * Containrar godtas bara med stämmande kontrollsiffra (ISO 6346).
  */
-export function useAutoScan({ videoRef, containerRef, frameRef, active, mode, ai, cloudText, onUnavailable, onAiInfo, onRead }: Opts) {
+export function useAutoScan({ videoRef, containerRef, frameRef, active, mode, vertical = false, ai, cloudText, onUnavailable, onAiInfo, onRead }: Opts) {
   const onReadRef = useRef(onRead)
   onReadRef.current = onRead
   const onInfoRef = useRef(onAiInfo)
@@ -64,6 +68,7 @@ export function useAutoScan({ videoRef, containerRef, frameRef, active, mode, ai
     if (!active) return
     let stopped = false
     const canvas = document.createElement('canvas')
+    const rotated = document.createElement('canvas')
     let lastCloudAt = 0
     let lastCloudFound = false
     let lastSig: Uint8Array | null = null
@@ -91,7 +96,9 @@ export function useAutoScan({ videoRef, containerRef, frameRef, active, mode, ai
       const prep = (invert: boolean) =>
         crop
           ? isContainerMode
-            ? prepareLine(video, crop, canvas, invert, { outH: 220, flatten: true })
+            ? vertical
+              ? prepareLine(video, crop, canvas, invert, { outW: 240, flatten: true })
+              : prepareLine(video, crop, canvas, invert, { outH: 220, flatten: true })
             : prepareLine(video, crop, canvas, invert)
           : null
 
@@ -100,13 +107,30 @@ export function useAutoScan({ videoRef, containerRef, frameRef, active, mode, ai
       const sig = signature(prepared)
 
       // --- Lokal OCR ---
-      let found: ResolvedPlate | null = null
+      let found = null as ResolvedPlate | null
       if (isContainerMode) {
         // Flera rader, kontrollsiffran avgör. Först mörk-på-ljus, sedan ljus-på-mörk (vanligast på containrar).
-        found = findContainers((await recognizeBlock(prepared)).text)[0] ?? null
-        if (!found && !stopped) {
-          const inv = prep(true)
-          if (inv) found = findContainers((await recognizeBlock(inv)).text)[0] ?? null
+        if (vertical) {
+          // Stående: tecknen under varandra (läs som de är, sedan spritt) eller hela numret vridet 90° åt båda håll.
+          const tryVertical = async (c: HTMLCanvasElement) => {
+            found = findContainers((await recognizeBlock(c)).text)[0] ?? null
+            if (!found && !stopped) found = findContainers((await recognizeSparse(c)).text)[0] ?? null
+            for (const dir of [1, -1] as const) {
+              if (found || stopped) return
+              found = findContainers((await recognizeBlock(rotateCanvas(c, rotated, dir))).text)[0] ?? null
+            }
+          }
+          await tryVertical(prepared)
+          if (!found && !stopped) {
+            const inv = prep(true)
+            if (inv) await tryVertical(inv)
+          }
+        } else {
+          found = findContainers((await recognizeBlock(prepared)).text)[0] ?? null
+          if (!found && !stopped) {
+            const inv = prep(true)
+            if (inv) found = findContainers((await recognizeBlock(inv)).text)[0] ?? null
+          }
         }
       } else {
         found = interpretLine(await recognizeLine(prepared))
@@ -178,5 +202,5 @@ export function useAutoScan({ videoRef, containerRef, frameRef, active, mode, ai
     return () => {
       stopped = true
     }
-  }, [active, mode, ai, cloudText, videoRef, containerRef, frameRef])
+  }, [active, mode, vertical, ai, cloudText, videoRef, containerRef, frameRef])
 }

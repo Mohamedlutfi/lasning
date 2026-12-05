@@ -134,7 +134,7 @@ export function CompareTab({ sessionId, cmp, onExit, onTab }: Props) {
 
           {result.check.length > 0 && (
             <section aria-label="Kontrollera">
-              <SectionTitle title="Kontrollera" count={result.check.length} tone="text-trailer" />
+              <SectionTitle title="Kontrollera" count={result.check.length} tone="text-trailer-dk" />
               <p className="mb-2 px-1 text-[14px] leading-snug text-dim">Nästan lika nummer. Är det samma fordon, eller två olika?</p>
               <ul className="space-y-2">
                 {result.check.map((p) => (
@@ -410,7 +410,7 @@ function Row({
         aria-checked={done}
         aria-label={`${done ? 'Ångra' : 'Klart i webbtools'}: ${plate}`}
         className="tap m-2 flex h-[max(56px,var(--h-btn))] w-[max(56px,var(--h-btn))] shrink-0 items-center justify-center rounded-[var(--radius)] border-2"
-        style={done ? { background: color, borderColor: color, color: '#0a1020' } : { borderColor: color, color }}
+        style={done ? { background: color, borderColor: color, color: '#fff' } : { borderColor: color, color }}
       >
         <span className={done ? '' : 'opacity-40'}>
           <CheckIcon size={30} />

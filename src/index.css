@@ -30,21 +30,26 @@
   --font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 
-  /* Marinblå/grå bas, vit text, klarblå accent */
-  --color-ink: #0a1020;
-  --color-panel: #111a2e;
-  --color-raised: #18233b;
-  --color-line: #263350;
-  --color-dim: #8b9ab8;
-  --color-accent: #4c8dff;
-  --color-accent-strong: #2f6fe0;
-  --color-ok: #2ec27e;
-  --color-alarm: #f2645a;
+  /* Ljust, rent tema: kall ljusgrå bakgrund, vita kort, mörk text, blå accent */
+  --color-ink: #f3f5f9;
+  --color-panel: #ffffff;
+  --color-raised: #eaeef5;
+  --color-line: #d9dfea;
+  --color-fg: #0f172a;
+  --color-dim: #5b6779;
+  --color-accent: #2563eb;
+  --color-accent-strong: #1d4ed8;
+  --color-ok: #138a52;
+  --color-alarm: #d92d20;
 
   /* Kategorier: dämpade men tydligt skilda färger */
   --color-trailer: #f4b740;
   --color-bil: #4cc9f0;
   --color-container: #f08a4b;
+  /* Mörkare toner för text på ljus yta */
+  --color-trailer-dk: #8f5d00;
+  --color-bil-dk: #0b6f93;
+  --color-container-dk: #b8480f;
 }
 
 /* ---------- Layoutlägen: Vanlig och Handske ---------- */
@@ -95,7 +100,7 @@
   }
   html {
     background: var(--color-ink);
-    color: #f2f5fa;
+    color: var(--color-fg);
   }
   body {
     margin: 0;
@@ -104,8 +109,6 @@
     letter-spacing: -0.01em;
     overscroll-behavior: none;
     -webkit-tap-highlight-color: transparent;
-    -webkit-user-select: none;
-    user-select: none;
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
@@ -145,15 +148,18 @@
     background: var(--color-panel);
     border: 1px solid var(--color-line);
     border-radius: var(--radius);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
   }
   .btn-primary {
     background: var(--color-accent);
     color: #fff;
     border-radius: var(--radius);
     font-weight: 700;
+    box-shadow: 0 1px 2px rgb(37 99 235 / 0.35);
   }
   .btn-ghost {
-    background: var(--color-raised);
+    background: var(--color-panel);
+    box-shadow: 0 1px 2px rgb(15 23 42 / 0.05);
     border: 1px solid var(--color-line);
     border-radius: var(--radius);
     font-weight: 600;
@@ -172,8 +178,8 @@
 /* ---------- Skanningsramen ---------- */
 .reticle {
   border-radius: 12px;
-  border: 1px solid rgb(255 255 255 / 0.4);
-  box-shadow: 0 0 0 100vmax rgb(5 9 20 / 0.62);
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow: 0 0 0 100vmax rgb(15 23 42 / 0.55);
   transition: border-color 140ms;
 }
 .reticle--ok {

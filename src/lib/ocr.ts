@@ -251,10 +251,12 @@ export function prepareLine(
   crop: CropRect,
   canvas: HTMLCanvasElement,
   invert = false,
-  opts: { outH?: number; flatten?: boolean } = {},
+  opts: { outH?: number; outW?: number; flatten?: boolean } = {},
 ): HTMLCanvasElement | null {
-  const outH = opts.outH ?? 110
-  const outW = Math.max(40, Math.round((crop.sw / crop.sh) * outH))
+  const aspect = crop.sw / crop.sh
+  // Stående utsnitt (vertikalt containernummer): fast bredd så att tecknen blir stora nog att läsa.
+  const outW = opts.outW ?? Math.max(40, Math.round(aspect * (opts.outH ?? 110)))
+  const outH = opts.outW ? Math.max(40, Math.round(opts.outW / aspect)) : (opts.outH ?? 110)
   const margin = 14
   canvas.width = outW + margin * 2
   canvas.height = outH + margin * 2
@@ -270,6 +272,20 @@ export function prepareLine(
   clearDarkBlocks(img)
   ctx.putImageData(img, margin, margin)
   return canvas
+}
+
+/** Vrider en canvas 90° (dir 1 = medurs, -1 = moturs) till `dst`. Liggande text blir stående och tvärtom. */
+export function rotateCanvas(src: HTMLCanvasElement, dst: HTMLCanvasElement, dir: 1 | -1): HTMLCanvasElement {
+  dst.width = src.height
+  dst.height = src.width
+  const ctx = dst.getContext('2d', { willReadFrequently: true })!
+  ctx.fillStyle = '#fff'
+  ctx.fillRect(0, 0, dst.width, dst.height)
+  ctx.translate(dst.width / 2, dst.height / 2)
+  ctx.rotate((dir * Math.PI) / 2)
+  ctx.drawImage(src, -src.width / 2, -src.height / 2)
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  return dst
 }
 
 /**
